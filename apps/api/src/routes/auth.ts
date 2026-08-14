@@ -176,7 +176,15 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       });
     }
     try {
-      const backup = await app.vaultKeyService.putBackup(request.auth.subjectId, body.data);
+      // Zod output is structurally guaranteed after safeParse success; assert for
+      // toolchain differences (Vercel/tsc) that widen fields to optional.
+      const data = body.data as {
+        wrappedHex: string;
+        ivHex: string;
+        saltHex: string;
+        version?: number;
+      };
+      const backup = await app.vaultKeyService.putBackup(request.auth.subjectId, data);
       return { backup };
     } catch (error) {
       return reply.status(400).send({
