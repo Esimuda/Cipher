@@ -1,0 +1,50 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build
+dist
+.next
+out
+coverage
+cache
+broadcast
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# IDE / OS
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Foundry
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
+
+# FCC extension local state
+extensions/cipher-ai/.env
+extensions/cipher-ai/config/extension.env
+extensions/cipher-ai/config/proxy/*.toml
+!extensions/cipher-ai/config/proxy/*.toml.example
+
+# Logs / temp
+*.log
+tmp
+.tmp
+.turbo
+.data
+
+# Local ciphertext blobs (MVP vault store)
+.data
+
+# Local ciphertext blobs (MVP vault store)
+.data

@@ -1,0 +1,131 @@
+// Cipher Prisma schema — MVP tables for vault, documents, and analysis jobs.
+// Documented in packages/db/README.md and docs/architecture/database.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Application user identity anchor (wallet subject).
+model User {
+  id        String   @id @default(cuid())
+  /// Checksummed wallet address (lowercase for uniqueness).
+  subject   String   @unique
+  /// Opaque AES-GCM backup of vault wrap secret (client-sealed; API never unwraps).
+  vaultKeyWrappedHex String? @map("vault_key_wrapped_hex")
+  vaultKeyIvHex      String? @map("vault_key_iv_hex")
+  vaultKeySaltHex    String? @map("vault_key_salt_hex")
+  vaultKeyVersion    Int     @default(0) @map("vault_key_version")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  jobs      Job[]
+  vaults    Vault[]
+  nonces    AuthNonce[]
+
+  @@map("users")
+}
+
+/// One-time SIWE-style login nonce.
+model AuthNonce {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  address   String
+  nonce     String   @unique
+  expiresAt DateTime @map("expires_at")
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([address])
+  @@map("auth_nonces")
+}
+
+/// Document vault owned by a wallet user.
+model Vault {
+  id        String     @id @default(cuid())
+  ownerId   String     @map("owner_id")
+  name      String
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  owner     User       @relation(fields: [ownerId], references: [id])
+  documents Document[]
+
+  @@index([ownerId])
+  @@map("vaults")
+}
+
+/// Encrypted document metadata. Ciphertext lives in blob storage; never plaintext.
+model Document {
+  id           String   @id @default(cuid())
+  vaultId      String   @map("vault_id")
+  filename     String
+  mimeType     String   @map("mime_type")
+  byteSize     Int      @map("byte_size")
+  /// AES-GCM ciphertext object key / path.
+  blobRef      String   @map("blob_ref")
+  /// Hex SHA-256 commitment over ciphertext || salt.
+  commitment   String
+  /// Hex IV for AES-GCM.
+  ivHex        String   @map("iv_hex")
+  /// Hex salt mixed into commitment.
+  saltHex      String   @map("salt_hex")
+  /// Hex-wrapped DEK material (client-owned; server stores opaque wrap only).
+  wrappedKeyHex String  @map("wrapped_key_hex")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  vault        Vault    @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  jobs         Job[]
+
+  @@index([vaultId])
+  @@index([commitment])
+  @@map("documents")
+}
+
+/// Model catalog entry (Model Registry).
+model Model {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  tier        String
+  teeRequired Boolean  @default(true) @map("tee_required")
+  status      String   @default("draft")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  jobs        Job[]
+
+  @@map("models")
+}
+
+/// Confidential job metadata. Prompt/result plaintext is not stored here.
+model Job {
+  id               String    @id @default(cuid())
+  ownerId          String    @map("owner_id")
+  modelId          String    @map("model_id")
+  documentId       String?   @map("document_id")
+  /// summarize | ask | actions | compare
+  command          String    @default("summarize")
+  status           String    @default("draft")
+  inputCommitment  String?   @map("input_commitment")
+  outputCommitment String?   @map("output_commitment")
+  instructionId    String?   @map("instruction_id")
+  /// Opaque analysis payload returned by TEE / demo runtime (JSON string).
+  resultJson       String?   @map("result_json")
+  errorMessage     String?   @map("error_message")
+  /// Client Idempotency-Key (unique per owner when set).
+  idempotencyKey   String?   @map("idempotency_key")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  owner            User      @relation(fields: [ownerId], references: [id])
+  model            Model     @relation(fields: [modelId], references: [id])
+  document         Document? @relation(fields: [documentId], references: [id])
+
+  @@unique([ownerId, idempotencyKey])
+  @@index([ownerId])
+  @@index([status])
+  @@index([instructionId])
+  @@map("jobs")
+}

@@ -1,0 +1,37 @@
+SAMPLE SERVICES AGREEMENT — Cipher Demo Contract
+
+This Services Agreement (“Agreement”) is entered into as of August 1, 2026 (“Effective Date”)
+by and between Northwind Analytics Ltd. (“Provider”) and Harbor Legal Group (“Client”).
+
+1. Services
+Provider shall deliver confidential document analysis tooling and related implementation support.
+Provider must maintain commercially reasonable security controls for Client data.
+
+2. Fees and Payment
+Client shall pay Provider a monthly fee of 2,500 USD within fifteen (15) days of invoice.
+Late amounts may accrue interest at 1.5% per month.
+
+3. Confidentiality
+Each party must protect the other party’s confidential information and shall not disclose it to
+third parties except to personnel under equivalent confidentiality obligations.
+
+4. Data Processing
+Provider must not use Client documents for model training. Plaintext documents must not be stored
+on Provider control-plane servers when confidential compute is available.
+
+5. Term and Termination
+This Agreement continues for twelve (12) months and auto-renews unless either party provides
+thirty (30) days written notice. Either party may terminate for material breach if uncured within
+ten (10) days after notice.
+
+6. Liability
+Except for confidentiality breaches, neither party’s aggregate liability shall exceed fees paid in
+the prior six (6) months. No consequential damages.
+
+7. Governing Law
+This Agreement is governed by the laws of England and Wales.
+
+Action: Client counsel must review indemnity language before countersignature.
+Action: Provider must enable Flare Confidential Compute attestation for production workloads.
+- [ ] Confirm data residency requirements
+- [ ] Schedule security review before go-live

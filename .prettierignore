@@ -1,0 +1,14 @@
+node_modules
+dist
+.next
+coverage
+cache
+out
+pnpm-lock.yaml
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
+extensions/cipher-ai
+.turbo
+*.tsbuildinfo

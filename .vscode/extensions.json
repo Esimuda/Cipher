@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "Prisma.prisma",
+    "rust-lang.rust-analyzer",
+    "NomicFoundation.hardhat-solidity"
+  ]
+}

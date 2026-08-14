@@ -1,0 +1,124 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: cipher-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cipher
+      POSTGRES_PASSWORD: cipher
+      POSTGRES_DB: cipher
+    ports:
+      - "5432:5432"
+    volumes:
+      - cipher_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cipher -d cipher"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: cipher-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - cipher_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional S3-compatible blob store: docker compose --profile minio up -d
+  minio:
+    profiles: ["minio"]
+    image: minio/minio:latest
+    container_name: cipher-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-cipher}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-ciphercipher}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - cipher_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Full app stack: docker compose --profile app up -d --build
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: cipher-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      CIPHER_API_PORT: 3001
+      CIPHER_WEB_URL: ${CIPHER_WEB_URL:-http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      DATABASE_URL: postgresql://cipher:cipher@postgres:5432/cipher?schema=public
+      REDIS_URL: redis://redis:6379
+      BLOB_STORAGE_DIR: /data/blobs
+      BLOB_STORAGE_ENDPOINT: ${BLOB_STORAGE_ENDPOINT:-}
+      BLOB_STORAGE_BUCKET: ${BLOB_STORAGE_BUCKET:-}
+      BLOB_STORAGE_ACCESS_KEY: ${BLOB_STORAGE_ACCESS_KEY:-}
+      BLOB_STORAGE_SECRET_KEY: ${BLOB_STORAGE_SECRET_KEY:-}
+      AUTH_SESSION_SECRET: ${AUTH_SESSION_SECRET:-cipher-dev-session-secret-change-me}
+    ports:
+      - "3001:3001"
+    volumes:
+      - cipher_blob_data:/data/blobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_CIPHER_API_URL: ${NEXT_PUBLIC_CIPHER_API_URL:-http://localhost:3001}
+        NEXT_PUBLIC_FLARE_CHAIN_ID: ${NEXT_PUBLIC_FLARE_CHAIN_ID:-114}
+        NEXT_PUBLIC_FLARE_RPC_URL: ${NEXT_PUBLIC_FLARE_RPC_URL:-https://coston2-api.flare.network/ext/C/rpc}
+    container_name: cipher-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  cipher_pg_data:
+  cipher_redis_data:
+  cipher_blob_data:
+  cipher_minio_data:

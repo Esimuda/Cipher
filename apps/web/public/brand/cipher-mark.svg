@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Cipher">
+  <path
+    fill="#ff6a3d"
+    d="M8 8h48L42 22H22v20h20L56 56H8V8z"
+  />
+  <path
+    fill="#3dbe8c"
+    d="M43 20.5 53 26.3v11.4L43 43.5 33 37.7V26.3Z"
+  />
+</svg>

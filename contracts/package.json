@@ -1,0 +1,13 @@
+{
+  "name": "@cipher/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "build:forge": "forge build",
+    "test": "node ./scripts/test.mjs",
+    "test:forge": "forge test",
+    "fmt": "forge fmt",
+    "clean": "forge clean || exit 0"
+  }
+}

@@ -1,0 +1,28 @@
+# Cipher API image (monorepo build → runtime)
+FROM node:20-bookworm-slim AS base
+RUN corepack enable && corepack prepare pnpm@11.18.0 --activate
+WORKDIR /app
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+FROM base AS build
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY apps ./apps
+COPY packages ./packages
+COPY contracts/package.json ./contracts/package.json
+COPY docker ./docker
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @cipher/db generate
+RUN pnpm --filter @cipher/api... build
+
+FROM base AS runtime
+ENV NODE_ENV=production
+ENV CIPHER_API_PORT=3001
+COPY --from=build /app /app
+RUN chmod +x /app/docker/api-entrypoint.sh \
+  && sed -i 's/\r$//' /app/docker/api-entrypoint.sh
+EXPOSE 3001
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+ENTRYPOINT ["/app/docker/api-entrypoint.sh"]

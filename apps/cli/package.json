@@ -1,0 +1,29 @@
+{
+  "name": "@cipher/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "cipher": "./dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "clean": "rimraf dist",
+    "test": "node --import tsx --test src/index.test.ts"
+  },
+  "dependencies": {
+    "@cipher/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@cipher/eslint-config": "workspace:*",
+    "@cipher/typescript-config": "workspace:*",
+    "@types/node": "^22.15.21",
+    "eslint": "^9.27.0",
+    "rimraf": "^6.0.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

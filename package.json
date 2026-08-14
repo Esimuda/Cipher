@@ -1,0 +1,38 @@
+{
+  "name": "cipher",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cipher — Private AI for Sensitive Documents, powered by Flare Confidential Compute",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=20.11.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "turbo run clean && rimraf node_modules",
+    "db:generate": "pnpm --filter @cipher/db generate",
+    "db:migrate:dev": "pnpm --filter @cipher/db migrate:dev",
+    "db:studio": "pnpm --filter @cipher/db studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:app": "docker compose --profile app up -d --build",
+    "docker:app:down": "docker compose --profile app down",
+    "docker:minio": "docker compose --profile minio up -d",
+    "contracts:build": "pnpm --filter @cipher/contracts build",
+    "contracts:test": "pnpm --filter @cipher/contracts test"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "rimraf": "^6.0.1",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  }
+}
